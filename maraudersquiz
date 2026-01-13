@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Which Marauders Character Are You?</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+    }
+    .quiz-container {
+      max-width: 700px;
+      width: 100%;
+      padding: 24px 16px 48px;
+    }
+    h1, h2, h3 {
+      color: #e5e7eb;
+    }
+    .card {
+      background: #020617;
+      border-radius: 16px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+      border: 1px solid #1f2937;
+    }
+    .question {
+      margin-bottom: 20px;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+    .answers {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .answer-btn {
+      background: #111827;
+      color: #e5e7eb;
+      border-radius: 999px;
+      padding: 10px 16px;
+      border: 1px solid #374151;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, transform 0.05s ease, border-color 0.15s ease;
+      font-size: 0.95rem;
+    }
+    .answer-btn:hover {
+      background: #1f2937;
+      border-color: #60a5fa;
+      transform: translateY(-1px);
+    }
+    .answer-btn.selected {
+      background: #1d4ed8;
+      border-color: #93c5fd;
+    }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn {
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s ease, transform 0.05s ease, box-shadow 0.15s ease;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: #e5e7eb;
+      box-shadow: 0 10px 25px rgba(37,99,235,0.4);
+    }
+    .btn-primary:hover {
+      background: #1d4ed8;
+      transform: translateY(-1px);
+      box-shadow: 0 15px 30px rgba(37,99,235,0.6);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: #9ca3af;
+      border: 1px solid #374151;
+    }
+    .btn-secondary:hover {
+      background: #111827;
+      color: #e5e7eb;
+    }
+    .progress {
+      font-size: 0.85rem;
+      color: #9ca3af;
+    }
+    .hidden {
+      display: none;
+    }
+    .result-character {
+      margin-bottom: 12px;
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    .result-description {
+      font-size: 0.95rem;
+      color: #d1d5db;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+    .scores-debug {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 0.8rem;
+      background: #020617;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 16px;
+      border: 1px dashed #374151;
+      color: #9ca3af;
+    }
+    @media (min-width: 768px) {
+      .quiz-container {
+        padding-top: 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h1>Which Marauders Character Are You?</h1>
+    <p style="color:#9ca3af; font-size:0.95rem; max-width:550px;">
+      Answer the questions, and the quiz will automatically calculate which of the 10 Marauders‑era archetypes you match most closely.
+    </p>
+
+    <!-- QUIZ CARD -->
+    <div id="quiz-card" class="card">
+      <div id="question-text" class="question"></div>
+      <div id="answers-container" class="answers"></div>
+
+      <div class="controls">
+        <button id="prev-btn" class="btn btn-secondary">Back</button>
+        <div id="progress" class="progress"></div>
+        <button id="next-btn" class="btn btn-primary">Next</button>
+      </div>
+    </div>
+
+    <!-- RESULT CARD -->
+    <div id="result-card" class="card hidden">
+      <h2>Your Marauders Match</h2>
+      <div id="result-character" class="result-character"></div>
+      <div id="result-description" class="result-description"></div>
+      <button id="restart-btn" class="btn btn-secondary" style="margin-top:8px;">Retake quiz</button>
+
+      <!-- Optional: show raw scores for debugging while you build -->
+      <div id="scores-debug" class="scores-debug hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // 1. DEFINE YOUR 10 ARCHETYPES (EDIT THESE NAMES & DESCRIPTIONS)
+    // ============================================================
+
+    const archetypes = [
+      { id: 0, key: "char1", name: "Character 1", description: "Short description of Character 1." },
+      { id: 1, key: "char2", name: "Character 2", description: "Short description of Character 2." },
+      { id: 2, key: "char3", name: "Character 3", description: "Short description of Character 3." },
+      { id: 3, key: "char4", name: "Character 4", description: "Short description of Character 4." },
+      { id: 4, key: "char5", name: "Character 5", description: "Short description of Character 5." },
+      { id: 5, key: "char6", name: "Character 6", description: "Short description of Character 6." },
+      { id: 6, key: "char7", name: "Character 7", description: "Short description of Character 7." },
+      { id: 7, key: "char8", name: "Character 8", description: "Short description of Character 8." },
+      { id: 8, key: "char9", name: "Character 9", description: "Short description of Character 9." },
+      { id: 9, key: "char10", name: "Character 10", description: "Short description of Character 10." }
+    ];
+
+    // Helper: create a 10‑length zero array
+    function zeroWeights() {
+      return new Array(archetypes.length).fill(0);
+    }
+
+    // ============================================================
+    // 2. DEFINE YOUR QUESTIONS, ANSWERS, AND WEIGHTS
+    //    - FILL THESE IN YOURSELF
+    // ============================================================
+    //
+    // For each question:
+    //  - text: the question prompt.
+    //  - answers: array of answers.
+    //      - label: what appears on the button.
+    //      - weights: an array of 10 numbers, matching the 10 archetypes by index.
+    //
+    // Example for 3 characters (for illustration ONLY):
+    //   weights: [2, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+    // means: +2 points to archetype 0, +1 to archetype 2, 0 to others.
+    //
+    // *** CURRENTLY LEFT BLANK / NEUTRAL ***
+    // Replace "Question X" and answer labels with your own,
+    // and set the weight arrays as you design the quiz.
+
+    const questions = [
+      {
+        id: 1,
+        text: "Question 1 text goes here.",
+        answers: [
+          { label: "Answer A for Q1", weights: zeroWeights() },
+          { label: "Answer B for Q1", weights: zeroWeights() },
+          { label: "Answer C for Q1", weights: zeroWeights() },
+          // Add or remove answers as needed
+        ]
+      },
+      {
+        id: 2,
+        text: "Question 2 text goes here.",
+        answers: [
+          { label: "Answer A for Q2", weights: zeroWeights() },
+          { label: "Answer B for Q2", weights: zeroWeights() },
+          { label: "Answer C for Q2", weights: zeroWeights() }
+        ]
+      },
+      {
+        id: 3,
+        text: "Question 3 text goes here.",
+        answers: [
+          { label: "Answer A for Q3", weights: zeroWeights() },
+          { label: "Answer B for Q3", weights: zeroWeights() },
+          { label: "Answer C for Q3", weights: zeroWeights() }
+        ]
+      }
+
+      // Add more question objects here as needed
+    ];
+
+    // ============================================================
+    // 3. QUIZ STATE
+    // ============================================================
+
+    let currentQuestionIndex = 0;
+    let selectedAnswers = new Array(questions.length).fill(null);
+    let scores = new Array(archetypes.length).fill(0);
+
+    // ============================================================
+    // 4. DOM ELEMENTS
+    // ============================================================
+
+    const quizCard = document.getElementById("quiz-card");
+    const resultCard = document.getElementById("result-card");
+    const questionTextEl = document.getElementById("question-text");
+    const answersContainerEl = document.getElementById("answers-container");
+    const progressEl = document.getElementById("progress");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const resultCharacterEl = document.getElementById("result-character");
+    const resultDescriptionEl = document.getElementById("result-description");
+    const restartBtn = document.getElementById("restart-btn");
+    const scoresDebugEl = document.getElementById("scores-debug");
+
+    // ============================================================
+    // 5. RENDER CURRENT QUESTION
+    // ============================================================
+
+    function renderQuestion() {
+      const q = questions[currentQuestionIndex];
+      questionTextEl.textContent = q.text;
+
+      // Update progress text
+      progressEl.textContent = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+
+      // Clear old answers
+      answersContainerEl.innerHTML = "";
+
+      q.answers.forEach((answer, index) => {
+        const btn = document.createElement("button");
+        btn.className = "answer-btn";
+        btn.textContent = answer.label;
+
+        if (selectedAnswers[currentQuestionIndex] === index) {
+          btn.classList.add("selected");
+        }
+
+        btn.addEventListener("click", () => {
+          selectedAnswers[currentQuestionIndex] = index;
+          renderQuestion();
+        });
+
+        answersContainerEl.appendChild(btn);
+      });
+
+      // Disable "Back" on first Q
+      prevBtn.disabled = currentQuestionIndex === 0;
+
+      // Change "Next" to "See result" on last Q
+      if (currentQuestionIndex === questions.length - 1) {
+        nextBtn.textContent = "See result";
+      } else {
+        nextBtn.textContent = "Next";
+      }
+    }
+
+    // ============================================================
+    // 6. SCORE CALCULATION
+    // ============================================================
+
+    function calculateScores() {
+      // Reset scores
+      scores = new Array(archetypes.length).fill(0);
+
+      questions.forEach((question, qIndex) => {
+        const answerIndex = selectedAnswers[qIndex];
+        if (answerIndex === null || answerIndex === undefined) return;
+
+        const weights = question.answers[answerIndex].weights;
+        weights.forEach((w, archetypeIndex) => {
+          scores[archetypeIndex] += w;
+        });
+      });
+    }
+
+    function getTopArchetypeIndex() {
+      let maxIndex = 0;
+      let maxScore = scores[0];
+
+      for (let i = 1; i < scores.length; i++) {
+        if (scores[i] > maxScore) {
+          maxScore = scores[i];
+          maxIndex = i;
+        }
+      }
+      return maxIndex;
+    }
+
+    // ============================================================
+    // 7. SHOW RESULT
+    // ============================================================
+
+    function showResult() {
+      calculateScores();
+      const winnerIndex = getTopArchetypeIndex();
+      const winner = archetypes[winnerIndex];
+
+      quizCard.classList.add("hidden");
+      resultCard.classList.remove("hidden");
+
+      resultCharacterEl.textContent = winner.name;
+      resultDescriptionEl.textContent = winner.description;
+
+      // Optional: show scores while you’re testing
+      const debugText = archetypes
+        .map((archetype, index) => `${archetype.name}: ${scores[index]} pts`)
+        .join("\n");
+      scoresDebugEl.textContent = debugText;
+      scoresDebugEl.classList.remove("hidden");
+    }
+
+    // ============================================================
+    // 8. NAVIGATION
+    // ============================================================
+
+    nextBtn.addEventListener("click", () => {
+      // Require an answer before moving on
+      if (selectedAnswers[currentQuestionIndex] === null) {
+        alert("Please choose an answer before continuing.");
+        return;
+      }
+
+      if (currentQuestionIndex < questions.length - 1) {
+        currentQuestionIndex++;
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        renderQuestion();
+      }
+    });
+
+    restartBtn.addEventListener("click", () => {
+      currentQuestionIndex = 0;
+      selectedAnswers = new Array(questions.length).fill(null);
+      scores = new Array(archetypes.length).fill(0);
+
+      resultCard.classList.add("hidden");
+      quizCard.classList.remove("hidden");
+      scoresDebugEl.classList.add("hidden");
+
+      renderQuestion();
+    });
+
+    // ============================================================
+    // 9. INITIAL RENDER
+    // ============================================================
+
+    renderQuestion();
+  </script>
+</body>
+</html>
